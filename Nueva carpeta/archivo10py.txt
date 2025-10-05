@@ -1,0 +1,111 @@
+import os
+class Producto:
+    def __init__(self, nombre, precio, cantidad):
+        self.nombre = nombre.strip().title()
+        try:
+            self.precio = float(precio)
+            self.cantidad = int(cantidad)
+            if self.precio < 0 or self.cantidad < 0:
+                raise ValueError("Precio y cantidad deben ser valores positivos.")
+        except ValueError:
+            raise ValueError("Precio debe ser decimal y cantidad debe ser entero.")
+    def __str__(self):
+        return f"{self.nombre} - Precio: ${self.precio:,.2f} - Stock: {self.cantidad}"
+    def convertir_a_linea(self):
+        return f"{self.nombre}|{self.precio}|{self.cantidad}"
+    def cargar_desde_linea(linea):
+        partes = linea.strip().split("|")
+        if len(partes) == 3:
+            return Producto(partes[0], partes[1], partes[2])
+        else:
+            raise ValueError("Formato de linea invalido.")
+def cargar_productos(nombre_archivo):
+    productos = {}
+    if os.path.exists(nombre_archivo):
+        with open(nombre_archivo, "r", encoding="utf-8") as archivo:
+            for linea in archivo:
+                try:
+                    producto = Producto.cargar_desde_linea(linea)
+                    productos[producto.nombre] = producto
+                except ValueError:
+                    continue
+    return productos
+def guardar_productos(nombre_archivo, productos):
+    with open(nombre_archivo, "w", encoding="utf-8") as archivo:
+        for producto in productos.values():
+            archivo.write(producto.convertir_a_linea() + "\n")
+def mostrar_menu():
+    print("\n" + "=" * 40)
+    print("gestion de productos - menu principal")
+    print("=" * 40)
+    print("1. Agregar producto")
+    print("2. Mostrar lista de productos")
+    print("3. Buscar producto por nombre")
+    print("4. Actualizar precio de un producto")
+    print("5. Eliminar producto")
+    print("6. Salir")
+def main():
+    nombre_archivo = "productos.txt"
+    productos = cargar_productos(nombre_archivo)
+    while True:
+        try:
+            mostrar_menu()
+            opcion = input("Seleccione una opcion (1-6): ").strip()
+
+            if opcion == "1":
+                nombre = input("Nombre del producto: ")
+                precio = input("Precio: ")
+                cantidad = input("Cantidad en stock: ")
+                try:
+                    nuevo = Producto(nombre, precio, cantidad)
+                    productos[nuevo.nombre] = nuevo
+                    print("Producto agregado correctamente.")
+                except ValueError as e:
+                    print(f"Error: {e}")
+
+            elif opcion == "2":
+                if productos:
+                    print("\nLista de productos:")
+                    for prod in productos.values():
+                        print(f" - {prod}")
+                else:
+                    print("No hay productos registrados.")
+
+            elif opcion == "3":
+                nombre = input("Ingrese el nombre del producto a buscar: ").strip().title()
+                producto = productos.get(nombre)
+                if producto:
+                    print(f"Producto encontrado: {producto}")
+                else:
+                    print("Producto no encontrado.")
+            elif opcion == "4":
+                nombre = input("Nombre del producto a actualizar: ").strip().title()
+                if nombre in productos:
+                    nuevo_precio = input("Nuevo precio: ")
+                    try:
+                        nuevo_valor = float(nuevo_precio)
+                        if nuevo_valor < 0:
+                            raise ValueError("El precio no puede ser negativo.")
+                        productos[nombre].precio = nuevo_valor
+                        print("Precio actualizado.")
+                    except ValueError as e:
+                        print(f"Error: {e}")
+                else:
+                    print("Producto no encontrado.")
+            elif opcion == "5":
+                nombre = input("Nombre del producto a eliminar: ").strip().title()
+                if nombre in productos:
+                    del productos[nombre]
+                    print("Producto eliminado.")
+                else:
+                    print("Producto no encontrado.")
+            elif opcion == "6":
+                guardar_productos(nombre_archivo, productos)
+                print(f"Datos guardados en '{nombre_archivo}'. Hasta pronto.")
+                break
+            else:
+                print("Opcion invalida. Intente nuevamente.")
+        except Exception as e:
+            print(f"Error inesperado: {e}")
+if __name__ == "__main__":
+    main()
